@@ -60,5 +60,16 @@ namespace Tftp.Net.UnitTests.Transfer.States
             cmd.Options.Contains(new TransferOption("blksize", "999"));
             Assert.IsInstanceOf<SendOptionAcknowledgementForWriteRequest>(transfer.State);
         }
+
+        [Test]
+        public void LowersARequestedBlockSizeAboveTheMaximum()
+        {
+            transfer.SetState(new StartIncomingWrite(new TransferOption[] { new TransferOption("blksize", "1482") }, 1468));
+            Assert.AreEqual(1468, transfer.BlockSize);
+
+            transfer.Start(new MemoryStream(new byte[50000]));
+            OptionAcknowledgement oack = (OptionAcknowledgement)transfer.SentCommands.Last();
+            Assert.AreEqual("1468", oack.Options.Single(x => x.Name == "blksize").Value);
+        }
     }
 }

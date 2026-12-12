@@ -10,15 +10,23 @@ namespace Tftp.Net.Transfer.States
     class StartIncomingRead : BaseState
     {
         private readonly IEnumerable<TransferOption> optionsRequestedByClient;
+        private readonly int maxBlockSize;
 
         public StartIncomingRead(IEnumerable<TransferOption> optionsRequestedByClient)
+            : this(optionsRequestedByClient, TransferOptionSet.MAX_BLOCKSIZE)
+        {
+        }
+
+        public StartIncomingRead(IEnumerable<TransferOption> optionsRequestedByClient, int maxBlockSize)
         {
             this.optionsRequestedByClient = optionsRequestedByClient;
+            this.maxBlockSize = maxBlockSize;
         }
 
         public override void OnStateEnter()
         {
             Context.ProposedOptions = new TransferOptionSet(optionsRequestedByClient);
+            Context.ProposedOptions.LimitBlockSize(maxBlockSize);
         }
 
         public override void OnStart()

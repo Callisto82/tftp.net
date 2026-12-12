@@ -10,8 +10,8 @@ namespace Tftp.Net.Transfer
 {
     class LocalWriteTransfer : TftpTransfer
     {
-        public LocalWriteTransfer(ITransferChannel connection, string filename, IEnumerable<TransferOption> options)
-            : base(connection, filename, new StartIncomingWrite(options))
+        public LocalWriteTransfer(ITransferChannel connection, string filename, IEnumerable<TransferOption> options, int maxBlockSize)
+            : base(connection, filename, new StartIncomingWrite(options, maxBlockSize))
         {
         }
 
