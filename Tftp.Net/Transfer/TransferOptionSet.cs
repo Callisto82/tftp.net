@@ -9,6 +9,8 @@ namespace Tftp.Net.Transfer
     class TransferOptionSet
     {
         public const int DEFAULT_BLOCKSIZE = 512;
+        public const int MIN_BLOCKSIZE = 8;
+        public const int MAX_BLOCKSIZE = 65464;
         public const int DEFAULT_TIMEOUT_SECS = 5;
 
         public bool IncludesBlockSizeOption = false;
@@ -42,6 +44,16 @@ namespace Tftp.Net.Transfer
             {
                 Parse(option);
             }
+        }
+
+        /// <summary>
+        /// Lowers a requested blocksize to at most <paramref name="maxBlockSize"/>. RFC 2348 lets the server acknowledge
+        /// a blocksize that is less than or equal to the one the client requested.
+        /// </summary>
+        public void LimitBlockSize(int maxBlockSize)
+        {
+            if (IncludesBlockSizeOption && BlockSize > maxBlockSize)
+                BlockSize = maxBlockSize;
         }
 
         private void Parse(TransferOption option)
@@ -103,7 +115,7 @@ namespace Tftp.Net.Transfer
                 return false;
 
             //Only accept block sizes in the range [8, 65464]
-            if (blockSize < 8 || blockSize > 65464)
+            if (blockSize < MIN_BLOCKSIZE || blockSize > MAX_BLOCKSIZE)
                 return false;
 
             BlockSize = blockSize;

@@ -62,6 +62,40 @@ namespace Tftp.Net.UnitTests
         }
 
         [Test]
+        public void LowersARequestedBlockSizeAboveTheMaximum()
+        {
+            transfer.SetState(new StartIncomingRead(new TransferOption[] { new TransferOption("blksize", "1482") }, 1468));
+            Assert.AreEqual(1468, transfer.BlockSize);
+
+            transfer.Start(new MemoryStream(new byte[5000]));
+            OptionAcknowledgement oack = (OptionAcknowledgement)transfer.SentCommands.Last();
+            Assert.AreEqual("1468", oack.Options.Single(x => x.Name == "blksize").Value);
+
+            transfer.OnCommand(new Acknowledgement(0));
+            Data data = (Data)transfer.SentCommands.Last();
+            Assert.AreEqual(1, data.BlockNumber);
+            Assert.AreEqual(1468, data.Bytes.Length);
+        }
+
+        [Test]
+        public void KeepsARequestedBlockSizeBelowTheMaximum()
+        {
+            transfer.SetState(new StartIncomingRead(new TransferOption[] { new TransferOption("blksize", "1024") }, 1468));
+            Assert.AreEqual(1024, transfer.BlockSize);
+        }
+
+        [Test]
+        public void DoesNotAcknowledgeABlockSizeTheClientDidNotRequest()
+        {
+            transfer.SetState(new StartIncomingRead(new TransferOption[] { new TransferOption("tsize", "0") }, 256));
+            transfer.Start(new MemoryStream(new byte[5000]));
+
+            OptionAcknowledgement oack = (OptionAcknowledgement)transfer.SentCommands.Last();
+            Assert.IsFalse(oack.Options.Any(x => x.Name == "blksize"));
+            Assert.AreEqual(512, transfer.BlockSize);
+        }
+
+        [Test]
         public void FillsTransferSizeIfPossible()
         {
             transfer.ExpectedSize = 123;

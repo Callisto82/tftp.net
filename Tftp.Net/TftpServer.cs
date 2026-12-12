@@ -39,6 +39,26 @@ namespace Tftp.Net
         /// </summary>
         private readonly ITransferChannel serverSocket;
 
+        private int maxBlockSize = TransferOptionSet.MAX_BLOCKSIZE;
+
+        /// <summary>
+        /// The largest blocksize the server accepts (RFC 2348). When a client requests a larger blocksize, the server
+        /// acknowledges this value instead. Set it to 1468 to make every DATA packet fit into one 1500-byte Ethernet
+        /// frame (1468 + 4 TFTP + 8 UDP + 20 IPv4 bytes), so that no packet has to be split into IP fragments.
+        /// Applies to read and write requests received after it was set. Default: 65464, the protocol's maximum.
+        /// </summary>
+        public int MaxBlockSize
+        {
+            get { return maxBlockSize; }
+            set
+            {
+                if (value < TransferOptionSet.MIN_BLOCKSIZE || value > TransferOptionSet.MAX_BLOCKSIZE)
+                    throw new ArgumentOutOfRangeException("value", value, "The blocksize must be between " + TransferOptionSet.MIN_BLOCKSIZE + " and " + TransferOptionSet.MAX_BLOCKSIZE + ".");
+
+                maxBlockSize = value;
+            }
+        }
+
         public TftpServer(IPEndPoint localAddress)
         {
             if (localAddress == null)
@@ -94,7 +114,7 @@ namespace Tftp.Net
 
             //Create a wrapper for the transfer request
             ReadOrWriteRequest request = (ReadOrWriteRequest)command;
-            ITftpTransfer transfer = request is ReadRequest ? (ITftpTransfer)new LocalReadTransfer(channel, request.Filename, request.Options) : new LocalWriteTransfer(channel, request.Filename, request.Options);
+            ITftpTransfer transfer = request is ReadRequest ? (ITftpTransfer)new LocalReadTransfer(channel, request.Filename, request.Options, MaxBlockSize) : new LocalWriteTransfer(channel, request.Filename, request.Options, MaxBlockSize);
 
             if (command is ReadRequest)
                 RaiseOnReadRequest(transfer, endpoint);
